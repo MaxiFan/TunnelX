@@ -114,6 +114,7 @@ public static class IpGeoLookupService
                 $"/json/{encodedIp}?fields=status,country,countryCode,message&lang={lang}", false),
             ("ipwho.is", 443, $"/{encodedIp}", true),
             ("ipapi.co", 443, $"/{encodedIp}/json/", true),
+            ("api.ip2location.io", 443, $"/?ip={encodedIp}", true),
         };
 
         foreach (var (host, port, path, tls) in endpoints)
@@ -150,6 +151,10 @@ public static class IpGeoLookupService
 
             if (root.TryGetProperty("success", out var success) &&
                 success.ValueKind == JsonValueKind.False)
+                return false;
+
+            // IP2Location.io reports failures as {"error": {"error_code": ..., "error_message": ...}}.
+            if (root.TryGetProperty("error", out _))
                 return false;
 
             var country = GetString(root, "country", "country_name");
